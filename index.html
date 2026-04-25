@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório BIM — Tobias Avino 534</title>
+<style>
+  :root {
+    --primary: #156082;
+    --accent: #2e86c1;
+    --accent2: #27ae60;
+    --warn: #e67e22;
+    --danger: #e74c3c;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #dce3ec;
+    --text: #2c3e50;
+    --muted: #7f8c8d;
+    --header-h: 70px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); }
+
+
+
+  /* ── HEADER ── */
+  header {
+    background: var(--primary);
+    color: #fff;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  header .logo { font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+  header .logo span { color: #7ec8e3; }
+  header .meta { margin-left: auto; font-size: 12px; color: #a8c6d9; text-align: right; line-height: 1.5; }
+  header .badge {
+    display: inline-block;
+    background: var(--accent2);
+    color: #fff;
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 12px;
+  }
+
+  /* ── NAV TABS ── */
+  nav {
+    background: var(--primary);
+    display: flex;
+    gap: 2px;
+    padding: 0 32px;
+    border-top: 1px solid rgba(255,255,255,.1);
+  }
+  nav button {
+    background: transparent;
+    border: none;
+    color: #a8c6d9;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 3px solid transparent;
+    transition: all .2s;
+  }
+  nav button:hover { color: #fff; }
+  nav button.active { color: #fff; border-bottom-color: #7ec8e3; }
+
+  /* ── LAYOUT ── */
+  main { max-width: 1300px; margin: 0 auto; padding: 28px 20px 60px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--accent);
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 20px 18px;
+    border-left: 4px solid var(--accent);
+    box-shadow: 0 1px 6px rgba(0,0,0,.07);
+  }
+  .kpi.green { border-left-color: var(--accent2); }
+  .kpi.orange { border-left-color: var(--warn); }
+  .kpi.red { border-left-color: var(--danger); }
+  .kpi-value { font-size: 32px; font-weight: 800; color: var(--primary); }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 22px 24px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.07);
+    margin-bottom: 20px;
+  }
+  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: var(--primary); }
+
+  /* ── TWO-COL ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:760px){ .two-col { grid-template-columns: 1fr; } }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media(max-width:900px){ .three-col { grid-template-columns: 1fr; } }
+
+  /* ── BAR CHART ── */
+  .bar-chart { display: flex; flex-direction: column; gap: 9px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+  .bar-label { min-width: 160px; font-size: 12px; color: var(--text); text-align: right; }
+  .bar-track { flex: 1; background: #eaf0f6; border-radius: 4px; height: 18px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+  .bar-num { min-width: 40px; font-size: 12px; font-weight: 700; color: var(--primary); }
+
+  /* ── LEVEL DIAGRAM ── */
+  .level-diagram { display: flex; flex-direction: column; gap: 0; }
+  .level-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 0;
+    gap: 16px;
+  }
+  .level-elev {
+    min-width: 70px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .level-bar-wrap { flex: 1; }
+  .level-bar { height: 24px; border-radius: 4px; background: var(--accent); display: flex; align-items: center; padding: 0 10px; }
+  .level-bar span { font-size: 11px; color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .level-name { min-width: 220px; font-size: 13px; font-weight: 600; color: var(--primary); }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    background: var(--primary);
+    color: #fff;
+    padding: 9px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .data-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .data-table tr:nth-child(even) td { background: #f8fafc; }
+  .data-table tr:hover td { background: #eef4fb; }
+  .pill {
+    display: inline-block;
+    border-radius: 10px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pill-ok { background: #d5f5e3; color: #1e8449; }
+  .pill-warn { background: #fde8d8; color: #a04000; }
+  .pill-muted { background: #eaf0f6; color: var(--muted); }
+
+  /* ── HEALTH RING ── */
+  .health-ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 0; }
+  .health-ring-wrap svg { overflow: visible; }
+  .health-ring-label { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+  /* ── AREA ROOMS ── */
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .room-cell {
+    background: #eaf4ff;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #c5d9f0;
+  }
+  .room-cell .area { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .room-cell .unit { font-size: 10px; color: var(--muted); }
+  .room-cell .level-tag { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── VIEW LIST ── */
+  .view-type-block { margin-bottom: 14px; }
+  .view-type-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .view-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .view-chip {
+    background: #eaf0f6;
+    border-radius: 14px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--text);
+    border: 1px solid var(--border);
+    cursor: default;
+  }
+  .view-chip:hover { background: #d6e4f0; }
+
+  /* ── FILTER SEARCH ── */
+  .search-box {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+
+  /* ── DONUT CHART (SVG) ── */
+  .donut-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .donut-legend { display: flex; flex-direction: column; gap: 6px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--primary);
+    color: #a8c6d9;
+    text-align: center;
+    font-size: 11px;
+    padding: 16px;
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BIM<span>Report</span> &nbsp;·&nbsp; Tobias Avino 534</div>
+  <div class="meta">
+    Projeto n.º 2026.01.21 &nbsp;·&nbsp; Cliente: Samuel A. Ayres<br>
+    Emitido em 25/04/2026 <span class="badge">● ATIVO</span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('visao-geral')">📊 Visão Geral</button>
+  <button onclick="showTab('elementos')">🧱 Elementos</button>
+  <button onclick="showTab('niveis')">📐 Níveis</button>
+  <button onclick="showTab('ambientes')">🏠 Ambientes</button>
+  <button onclick="showTab('documentacao')">📄 Documentação</button>
+  <button onclick="showTab('familias')">🗂️ Famílias</button>
+</nav>
+
+<main>
+
+  <!-- ═══════════ VISÃO GERAL ═══════════ -->
+  <section id="visao-geral" class="section active">
+    <div class="section-title">Visão Geral do Modelo</div>
+
+    <div class="kpi-grid">
+      <div class="kpi green">
+        <div class="kpi-value">303</div>
+        <div class="kpi-label">Elementos Totais</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value">391</div>
+        <div class="kpi-label">Vistas Totais</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value">47</div>
+        <div class="kpi-label">Pranchas</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value">6</div>
+        <div class="kpi-label">Níveis</div>
+      </div>
+      <div class="kpi orange">
+        <div class="kpi-value">23</div>
+        <div class="kpi-label">Ambientes</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-value">0</div>
+        <div class="kpi-label">Ambientes Não Posicionados</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-value">0</div>
+        <div class="kpi-label">Avisos Críticos</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-value">18,60m</div>
+        <div class="kpi-label">Altura Máx. (Caixa d'Água)</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>🏗️ Distribuição de Elementos por Categoria</h3>
+        <div class="bar-chart" id="elem-bars"></div>
+      </div>
+
+      <div class="card">
+        <h3>📋 Informações do Projeto</h3>
+        <table class="data-table">
+          <tr><td><strong>Projeto</strong></td><td>TOBIAS AVINO</td></tr>
+          <tr><td><strong>Arquivo</strong></td><td>TOBIAS AVINO 534 PROJETO ORIGINAL__2026</td></tr>
+          <tr><td><strong>Número</strong></td><td>2026.01.21</td></tr>
+          <tr><td><strong>Cliente</strong></td><td>Samuel A. Ayres</td></tr>
+          <tr><td><strong>Status</strong></td><td><span class="pill pill-ok">● Ativo / Saudável</span></td></tr>
+          <tr><td><strong>Avisos Críticos</strong></td><td><span class="pill pill-ok">0 — Nenhum</span></td></tr>
+          <tr><td><strong>Avisos Totais</strong></td><td><span class="pill pill-ok">0 — Nenhum</span></td></tr>
+          <tr><td><strong>Modelos Vinculados</strong></td><td><span class="pill pill-muted">0</span></td></tr>
+          <tr><td><strong>Ambientes não posicionados</strong></td><td><span class="pill pill-ok">0 — Todos posicionados ✅</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>📐 Distribuição de Vistas</h3>
+        <div class="donut-wrap">
+          <svg id="donut-svg" width="150" height="150"></svg>
+          <div class="donut-legend" id="donut-legend"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>⚠️ Saúde do Modelo</h3>
+        <div class="health-ring-wrap">
+          <svg width="140" height="140">
+            <circle cx="70" cy="70" r="55" fill="none" stroke="#eaf0f6" stroke-width="14"/>
+            <circle cx="70" cy="70" r="55" fill="none" stroke="#27ae60" stroke-width="14"
+              stroke-dasharray="346" stroke-dashoffset="0"
+              stroke-linecap="round" transform="rotate(-90 70 70)"/>
+            <text x="70" y="70" text-anchor="middle" dominant-baseline="middle"
+              font-size="26" font-weight="800" fill="#1a3a5c">100%</text>
+            <text x="70" y="92" text-anchor="middle" font-size="10" fill="#7f8c8d">Saúde BIM</text>
+          </svg>
+          <div class="health-ring-label">Modelo saudável — 0 avisos, todos os ambientes nomeados e posicionados ✅</div>
+        </div>
+        <table class="data-table" style="margin-top:12px">
+          <tr><td>Avisos Críticos</td><td><span class="pill pill-ok">0</span></td></tr>
+          <tr><td>Avisos Totais</td><td><span class="pill pill-ok">0</span></td></tr>
+          <tr><td>Ambientes sem posição</td><td><span class="pill pill-ok">0 ✅</span></td></tr>
+          <tr><td>Ambientes nomeados</td><td><span class="pill pill-ok">23 / 23 ✅</span></td></tr>
+          <tr><td>Modelos Vinculados</td><td><span class="pill pill-muted">0</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ ELEMENTOS ═══════════ -->
+  <section id="elementos" class="section">
+    <div class="section-title">Elementos do Modelo</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-value">101</div><div class="kpi-label">Paredes</div></div>
+      <div class="kpi"><div class="kpi-value">45</div><div class="kpi-label">Luminárias</div></div>
+      <div class="kpi"><div class="kpi-value">39</div><div class="kpi-label">Pisos</div></div>
+      <div class="kpi"><div class="kpi-value">31</div><div class="kpi-label">Quadro Estrutural</div></div>
+      <div class="kpi"><div class="kpi-value">27</div><div class="kpi-label">Peças Hidrossanitárias</div></div>
+      <div class="kpi"><div class="kpi-value">22</div><div class="kpi-label">Portas</div></div>
+      <div class="kpi"><div class="kpi-value">15</div><div class="kpi-label">Mobiliário</div></div>
+      <div class="kpi"><div class="kpi-value">11</div><div class="kpi-label">Janelas</div></div>
+      <div class="kpi"><div class="kpi-value">7</div><div class="kpi-label">Forros/Tetos</div></div>
+      <div class="kpi"><div class="kpi-value">5</div><div class="kpi-label">Coberturas</div></div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Gráfico de Barras — Elementos por Categoria</h3>
+      <div class="bar-chart" id="elem-bars-2"></div>
+    </div>
+
+    <div class="card">
+      <h3>📋 Tabela Detalhada de Elementos</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Categoria</th>
+            <th>Quantidade</th>
+            <th>% do Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="elem-table-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════ NÍVEIS ═══════════ -->
+  <section id="niveis" class="section">
+    <div class="section-title">Organização Vertical — Níveis</div>
+
+    <div class="card">
+      <h3>📐 Diagrama de Níveis (Elevação)</h3>
+      <div class="level-diagram" id="levels-diagram"></div>
+    </div>
+
+    <div class="card">
+      <h3>📋 Tabela de Níveis</h3>
+      <table class="data-table">
+        <thead>
+          <tr><th>Nível</th><th>Elevação (m)</th><th>Pé-direito até próx. nível (m)</th><th>Tipo</th></tr>
+        </thead>
+        <tbody id="levels-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════ AMBIENTES ═══════════ -->
+  <section id="ambientes" class="section">
+    <div class="section-title">Ambientes e Áreas</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-value">23</div><div class="kpi-label">Ambientes Totais</div></div>
+      <div class="kpi green"><div class="kpi-value">23</div><div class="kpi-label">Posicionados</div></div>
+      <div class="kpi red"><div class="kpi-value">0</div><div class="kpi-label">Não Posicionados</div></div>
+      <div class="kpi"><div class="kpi-value" id="total-area-kpi">—</div><div class="kpi-label">Área Total (m²)</div></div>
+    </div>
+
+    <div class="card">
+      <h3>🏠 Áreas por Ambiente</h3>
+      <div class="room-grid" id="room-grid"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>📊 Distribuição por Tipo de Ambiente</h3>
+        <div class="bar-chart" id="room-type-bars"></div>
+      </div>
+      <div class="card">
+        <h3>🏢 Ambientes por Nível</h3>
+        <div class="bar-chart" id="room-level-bars"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📋 Tabela de Ambientes</h3>
+      <input class="search-box" type="text" placeholder="Filtrar por nome, número ou nível..." oninput="filterRooms(this.value)">
+      <table class="data-table">
+        <thead>
+          <tr><th>Nº</th><th>Ambiente</th><th>Nível</th><th>Área (m²)</th><th>Status</th></tr>
+        </thead>
+        <tbody id="rooms-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════ DOCUMENTAÇÃO ═══════════ -->
+  <section id="documentacao" class="section">
+    <div class="section-title">Documentação — Vistas e Pranchas</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-value">391</div><div class="kpi-label">Vistas Totais</div></div>
+      <div class="kpi"><div class="kpi-value">234</div><div class="kpi-label">Tabelas/Schedules</div></div>
+      <div class="kpi"><div class="kpi-value">47</div><div class="kpi-label">Pranchas</div></div>
+      <div class="kpi"><div class="kpi-value">20</div><div class="kpi-label">Plantas de Piso</div></div>
+      <div class="kpi"><div class="kpi-value">16</div><div class="kpi-label">Vistas 3D</div></div>
+      <div class="kpi"><div class="kpi-value">12</div><div class="kpi-label">Plantas de Forro</div></div>
+      <div class="kpi"><div class="kpi-value">10</div><div class="kpi-label">Cortes</div></div>
+      <div class="kpi"><div class="kpi-value">5</div><div class="kpi-label">Elevações</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>📐 Vistas 3D</h3>
+        <div class="view-chips">
+          <span class="view-chip">3D-CLT</span>
+          <span class="view-chip">BAS - 3D GERAL</span>
+          <span class="view-chip">BAS - 3D GERAL DISCIPLINAS</span>
+          <span class="view-chip">BAS - 3D GERAL LD - FRENTE</span>
+          <span class="view-chip">BAS - 3D GERAL LE - CORTE FRENTE</span>
+          <span class="view-chip">BAS - 3D GERAL LE - POSTERIOR</span>
+          <span class="view-chip">CLT - PERSPECTIVA GERAL IMPLANTAÇÃO</span>
+          <span class="view-chip">CLT - PERSPECTIVA POSTERIOR</span>
+          <span class="view-chip">CLT - CORTE CENTRAL</span>
+          <span class="view-chip">CLT - PERSPECTIVA POSTEIROR CORTE A.S.</span>
+          <span class="view-chip">ELE - 3D GERAL</span>
+          <span class="view-chip">HID - 3D GERAL</span>
+          <span class="view-chip">PERSPECTIVA LAVATÓRIO</span>
+          <span class="view-chip">PERSPECTIVA ESCADA</span>
+          <span class="view-chip">SCO - 3D GERAL</span>
+          <span class="view-chip">{3D}</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🗺️ Plantas e Elevações</h3>
+        <div class="view-type-label">Plantas de Piso</div>
+        <div class="view-chips">
+          <span class="view-chip">PLANTA PAV. TÉRREO</span>
+          <span class="view-chip">PLANTA LAJE COBERTURA</span>
+          <span class="view-chip">CLT - IMPLANTAÇÃO</span>
+          <span class="view-chip">CLT - IMPLANTAÇÃO GERAL</span>
+          <span class="view-chip">BAS - PLANTA PAVIMENTO TÉRREO</span>
+          <span class="view-chip">BAS - IMPLANTAÇÃO</span>
+          <span class="view-chip">BANHEIRO - PLANTA 1º AO 11º PAV.</span>
+          <span class="view-chip">COZINHA 1 - PLANTA 1º AO 11º PAV.</span>
+          <span class="view-chip">ESCADA - PLANTA TÉRREO</span>
+        </div>
+        <div class="view-type-label" style="margin-top:12px">Elevações</div>
+        <div class="view-chips">
+          <span class="view-chip">CLT - Elevação Leste</span>
+          <span class="view-chip">CLT - Elevação Norte</span>
+          <span class="view-chip">CLT - Elevação Oeste</span>
+          <span class="view-chip">CLT - Elevação Sul</span>
+          <span class="view-chip">CONTROLE DE NÍVEIS</span>
+        </div>
+        <div class="view-type-label" style="margin-top:12px">Cortes</div>
+        <div class="view-chips">
+          <span class="view-chip">BAS - CORTE H-A</span>
+          <span class="view-chip">BAS - CORTE H-B</span>
+          <span class="view-chip">BAS - CORTE H-C</span>
+          <span class="view-chip">BAS - CORTE V-A</span>
+          <span class="view-chip">BAS - CORTE V-B</span>
+          <span class="view-chip">CLT - CORTE 1</span>
+          <span class="view-chip">CLT - CORTE 2</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🗂️ Disciplinas Identificadas nas Vistas</h3>
+      <table class="data-table">
+        <thead><tr><th>Prefixo</th><th>Disciplina</th><th>Exemplos de Vista</th></tr></thead>
+        <tbody>
+          <tr><td><strong>CLT</strong></td><td>Arquitetura / Cliente</td><td>CLT - Planta Térreo, CLT - 3D Geral, CLT - Elevações</td></tr>
+          <tr><td><strong>BAS</strong></td><td>Básico / Geral</td><td>BAS - 3D Geral, BAS - Implantação, BAS - Cortes</td></tr>
+          <tr><td><strong>ELE</strong></td><td>Elétrica</td><td>ELE - 3D Geral</td></tr>
+          <tr><td><strong>HID</strong></td><td>Hidráulica</td><td>HID - 3D Geral</td></tr>
+          <tr><td><strong>SCO</strong></td><td>Estrutura / Concreto</td><td>SCO - 3D Geral, SCO - FORMA 1º/2º/3º PAV.</td></tr>
+          <tr><td><strong>DTM</strong></td><td>Data Management / Tabelas</td><td>Schedules de QTO, Áreas, Materiais</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════ FAMÍLIAS ═══════════ -->
+  <section id="familias" class="section">
+    <div class="section-title">Famílias e Categorias do Modelo</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-value">58</div><div class="kpi-label">Categorias</div></div>
+      <div class="kpi"><div class="kpi-value">365</div><div class="kpi-label">Peças Hidrossanitárias</div></div>
+      <div class="kpi"><div class="kpi-value">254</div><div class="kpi-label">Acessórios de Tubo</div></div>
+      <div class="kpi"><div class="kpi-value">196</div><div class="kpi-label">Conexões de Tubo</div></div>
+      <div class="kpi"><div class="kpi-value">94</div><div class="kpi-label">Comp. de Gabinete</div></div>
+      <div class="kpi"><div class="kpi-value">72</div><div class="kpi-label">Luminárias</div></div>
+      <div class="kpi"><div class="kpi-value">70</div><div class="kpi-label">Portas</div></div>
+      <div class="kpi"><div class="kpi-value">59</div><div class="kpi-label">Quadro Estrutural</div></div>
+    </div>
+
+    <div class="card">
+      <h3>🔍 Todas as Categorias de Famílias</h3>
+      <input class="search-box" type="text" placeholder="Filtrar categorias..." oninput="filterFamilias(this.value)">
+      <table class="data-table" id="familias-table">
+        <thead><tr><th>#</th><th>Categoria</th><th>Instâncias</th><th>Relevância</th></tr></thead>
+        <tbody id="familias-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  BIMReport — Tobias Avino 534 &nbsp;·&nbsp; Gerado automaticamente via Claude + Revit MCP &nbsp;·&nbsp; 25/04/2026
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const elementos = [
+  { cat: 'Paredes', n: 101 },
+  { cat: 'Luminárias', n: 45 },
+  { cat: 'Pisos', n: 39 },
+  { cat: 'Quadro Estrutural', n: 31 },
+  { cat: 'Peças Hidrossanitárias', n: 27 },
+  { cat: 'Portas', n: 22 },
+  { cat: 'Mobiliário', n: 15 },
+  { cat: 'Janelas', n: 11 },
+  { cat: 'Forros / Tetos', n: 7 },
+  { cat: 'Coberturas', n: 5 },
+];
+
+const niveis = [
+  { name: 'OSSO PAVIMENTO TÉRREO', elev: 0.00 },
+  { name: 'PAVIMENTO TÉRREO',      elev: 0.16 },
+  { name: 'OSSO LAJE COBERTURA',   elev: 9.38 },
+  { name: 'LAJE COBERTURA',        elev: 9.78 },
+  { name: 'TELHADO EDÍCULA',       elev: 12.89 },
+  { name: "TELHADO CAIXA D'ÁGUA",  elev: 18.60 },
+];
+
+const rooms = [
+  { num: '437', name: 'GARAGEM COBERTA',            level: 'PAVIMENTO TÉRREO', area: 23.16,  placed: true },
+  { num: '439', name: 'DEPÓSITO',                   level: 'PAVIMENTO TÉRREO', area: 6.11,   placed: true },
+  { num: '440', name: 'SALA JANTAR',                level: 'PAVIMENTO TÉRREO', area: 15.00,  placed: true },
+  { num: '441', name: 'COZINHA',                    level: 'PAVIMENTO TÉRREO', area: 5.52,   placed: true },
+  { num: '442', name: 'BANHEIRO SOCIAL',            level: 'PAVIMENTO TÉRREO', area: 5.73,   placed: true },
+  { num: '443', name: 'BANHEIRO SUITE',             level: 'PAVIMENTO TÉRREO', area: 5.55,   placed: true },
+  { num: '444', name: 'ÁREA DE LUZ',                level: 'PAVIMENTO TÉRREO', area: 3.59,   placed: true },
+  { num: '445', name: 'HALL BANHO SOCIAL',          level: 'PAVIMENTO TÉRREO', area: 1.84,   placed: true },
+  { num: '446', name: 'CIRCULAÇÃO',                 level: 'PAVIMENTO TÉRREO', area: 4.52,   placed: true },
+  { num: '447', name: 'SALA DE ESTAR',              level: 'PAVIMENTO TÉRREO', area: 15.22,  placed: true },
+  { num: '448', name: 'QUARTO DORM. 2',             level: 'PAVIMENTO TÉRREO', area: 8.70,   placed: true },
+  { num: '449', name: 'QUARTO SUITE',               level: 'PAVIMENTO TÉRREO', area: 12.00,  placed: true },
+  { num: '450', name: 'QUARTO DORM. 1',             level: 'PAVIMENTO TÉRREO', area: 11.84,  placed: true },
+  { num: '451', name: 'LAVABO DORM. 1',             level: 'PAVIMENTO TÉRREO', area: 2.44,   placed: true },
+  { num: '452', name: 'A. S.',                      level: 'PAVIMENTO TÉRREO', area: 4.69,   placed: true },
+  { num: '455', name: 'CORREDOR EXTERNO',           level: 'PAVIMENTO TÉRREO', area: 19.51,  placed: true },
+  { num: '456', name: 'VARANDA FRONTAL',            level: 'PAVIMENTO TÉRREO', area: 26.35,  placed: true },
+  { num: '457', name: "LAJE COBERTURA CAIXA D'ÁGUA",level: 'LAJE COBERTURA',   area: 15.59,  placed: true },
+  { num: '458', name: 'LAJE COBERTURA',             level: 'LAJE COBERTURA',   area: 85.03,  placed: true },
+  { num: '459', name: 'ÁREA GOURMET',               level: 'PAVIMENTO TÉRREO', area: 6.06,   placed: true },
+  { num: '460', name: 'GARAGEM DESCOBERTA',         level: 'PAVIMENTO TÉRREO', area: 16.23,  placed: true },
+  { num: '461', name: 'HALL SOCIAL',                level: 'PAVIMENTO TÉRREO', area: 1.89,   placed: true },
+  { num: '462', name: 'HALL DORM. 1',               level: 'PAVIMENTO TÉRREO', area: 1.99,   placed: true },
+];
+
+const familias = [
+  { cat: 'Peças hidrossanitárias', n: 365 },
+  { cat: 'Acessórios do tubo', n: 254 },
+  { cat: 'Conexões de tubo', n: 196 },
+  { cat: 'Componentes de gabinete', n: 94 },
+  { cat: 'Luminárias', n: 72 },
+  { cat: 'Portas', n: 70 },
+  { cat: 'Quadro estrutural', n: 59 },
+  { cat: 'Perfis', n: 51 },
+  { cat: 'Pilares estruturais', n: 42 },
+  { cat: 'Janelas', n: 37 },
+  { cat: 'Montantes de parede cortina', n: 37 },
+  { cat: 'Itens de detalhe', n: 31 },
+  { cat: 'Identificadores de ambiente', n: 31 },
+  { cat: 'Itens de detalhe', n: 31 },
+  { cat: 'Painéis cortina', n: 10 },
+  { cat: 'Balaustes', n: 11 },
+  { cat: 'Mobiliário', n: 24 },
+  { cat: 'Identificadores de material', n: 23 },
+  { cat: 'Identificadores de porta', n: 8 },
+  { cat: 'Estacionamento', n: 15 },
+  { cat: 'Equipamento especial', n: 17 },
+  { cat: 'Símbolos de cota de elevação', n: 33 },
+  { cat: 'Blocos de margens e carimbo', n: 39 },
+  { cat: 'Identificadores de luminária', n: 6 },
+  { cat: 'Dispositivos de comunicação', n: 3 },
+  { cat: 'Fundações estruturais', n: 1 },
+  { cat: 'Marcas de corte', n: 18 },
+  { cat: 'Vegetação', n: 3 },
+  { cat: 'Terreno', n: 3 },
+  { cat: 'Massa', n: 2 },
+];
+
+// ── COLORS ────────────────────────────────────────────────────────
+const COLORS = [
+  '#2e86c1','#27ae60','#e67e22','#8e44ad','#c0392b',
+  '#16a085','#d35400','#2980b9','#1abc9c','#e74c3c'
+];
+
+// ── TABS ──────────────────────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── BAR CHARTS ───────────────────────────────────────────────────
+function buildBars(containerId, data) {
+  const cont = document.getElementById(containerId);
+  if (!cont) return;
+  const max = Math.max(...data.map(d => d.n));
+  cont.innerHTML = data.map((d, i) => `
+    <div class="bar-row">
+      <div class="bar-label">${d.cat}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${(d.n/max*100).toFixed(1)}%;background:${COLORS[i%COLORS.length]}"></div>
+      </div>
+      <div class="bar-num">${d.n}</div>
+    </div>
+  `).join('');
+}
+
+// ── DONUT CHART ───────────────────────────────────────────────────
+function buildDonut() {
+  const viewData = [
+    { label: 'Tabelas', n: 234, color: '#2e86c1' },
+    { label: 'Outras', n: 86, color: '#8e44ad' },
+    { label: 'Plantas Piso', n: 20, color: '#27ae60' },
+    { label: 'Vistas 3D', n: 16, color: '#e67e22' },
+    { label: 'Forros', n: 12, color: '#16a085' },
+    { label: 'Cortes', n: 10, color: '#c0392b' },
+    { label: 'Rascunho', n: 7, color: '#d35400' },
+    { label: 'Elevações', n: 5, color: '#1abc9c' },
+    { label: 'Seções', n: 1, color: '#7f8c8d' },
+  ];
+  const total = viewData.reduce((a, d) => a + d.n, 0);
+  const svg = document.getElementById('donut-svg');
+  const cx = 75, cy = 75, r = 55, strokeW = 18;
+  const circum = 2 * Math.PI * r;
+  let offset = 0;
+  let circles = '';
+  viewData.forEach(d => {
+    const pct = d.n / total;
+    const dash = pct * circum;
+    circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${d.color}" stroke-width="${strokeW}"
+      stroke-dasharray="${dash.toFixed(2)} ${(circum - dash).toFixed(2)}"
+      stroke-dashoffset="${(-offset * circum / total + circum * 0.25).toFixed(2)}"
+      transform="rotate(-90 ${cx} ${cy})"/>`;
+    offset += d.n;
+  });
+  svg.innerHTML = circles + `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+    font-size="14" font-weight="800" fill="#1a3a5c">391</text>
+    <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="9" fill="#7f8c8d">vistas</text>`;
+
+  const legend = document.getElementById('donut-legend');
+  legend.innerHTML = viewData.map(d => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${d.color}"></div>
+      <span>${d.label}: <strong>${d.n}</strong></span>
+    </div>`).join('');
+}
+
+// ── LEVELS ───────────────────────────────────────────────────────
+function buildLevels() {
+  const maxElev = Math.max(...niveis.map(n => n.elev));
+  const colors = ['#2e86c1','#27ae60','#e67e22','#8e44ad','#c0392b','#16a085'];
+  const diagrama = document.getElementById('levels-diagram');
+  const sorted = [...niveis].sort((a,b) => b.elev - a.elev);
+  diagrama.innerHTML = sorted.map((l, i) => {
+    const widthPct = Math.max(20, (l.elev / maxElev * 100)).toFixed(1);
+    return `
+    <div class="level-row">
+      <div class="level-elev">▲ ${l.elev.toFixed(2)}m</div>
+      <div class="level-bar-wrap">
+        <div class="level-bar" style="width:${widthPct}%;background:${colors[i%colors.length]}">
+          <span>${l.name}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Table
+  const tbody = document.getElementById('levels-table');
+  const sortedAsc = [...niveis].sort((a,b) => a.elev - b.elev);
+  tbody.innerHTML = sortedAsc.map((l, i) => {
+    const next = sortedAsc[i+1];
+    const pd = next ? (next.elev - l.elev).toFixed(2) + 'm' : '—';
+    const tipo = l.name.startsWith('OSSO') ? 'Osso / Referência' : 'Laje / Telhado';
+    return `<tr>
+      <td>${l.name}</td>
+      <td>${l.elev.toFixed(2)}</td>
+      <td>${pd}</td>
+      <td><span class="pill ${l.name.startsWith('OSSO') ? 'pill-muted' : 'pill-ok'}">${tipo}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── ROOM TYPE ICONS ───────────────────────────────────────────────
+function roomIcon(name) {
+  const n = name.toUpperCase();
+  if (n.includes('GARAGEM') || n.includes('PARKING')) return '🚗';
+  if (n.includes('COZINHA')) return '🍳';
+  if (n.includes('SALA JANTAR')) return '🍽️';
+  if (n.includes('SALA DE ESTAR') || n.includes('SALA ESTAR')) return '🛋️';
+  if (n.includes('QUARTO') || n.includes('DORM')) return '🛏️';
+  if (n.includes('SUITE')) return '🛏️';
+  if (n.includes('BANHEIRO') || n.includes('LAVABO')) return '🚿';
+  if (n.includes('HALL')) return '🚪';
+  if (n.includes('CIRCULAÇÃO') || n.includes('CORREDOR')) return '🚶';
+  if (n.includes('VARANDA')) return '🌿';
+  if (n.includes('GOURMET')) return '🍖';
+  if (n.includes('DEPÓSITO')) return '📦';
+  if (n.includes('ÁREA DE LUZ') || n.includes('AREA DE LUZ')) return '☀️';
+  if (n.includes('LAJE') || n.includes('COBERTURA')) return '🏗️';
+  if (n.includes('A. S.') || n.includes('ÁREA DE SERVIÇO')) return '🧹';
+  return '🏠';
+}
+
+// ── ROOMS ─────────────────────────────────────────────────────────
+let allRoomsRows = [];
+function buildRooms() {
+  const placedRooms = rooms.filter(r => r.placed && r.area);
+  const totalArea = placedRooms.reduce((a,r) => a + r.area, 0);
+  document.getElementById('total-area-kpi').textContent = totalArea.toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' m²';
+
+  // Grid — ordenado por área decrescente
+  const grid = document.getElementById('room-grid');
+  const sorted = [...placedRooms].sort((a,b) => b.area - a.area);
+  grid.innerHTML = sorted.map(r => `
+    <div class="room-cell" title="${r.name} — Nº ${r.num}">
+      <div style="font-size:22px;margin-bottom:4px">${roomIcon(r.name)}</div>
+      <div class="area">${r.area.toLocaleString('pt-BR', {maximumFractionDigits:2})}</div>
+      <div class="unit">m²</div>
+      <div class="level-tag" style="font-weight:600;color:#2c3e50;margin-top:4px;font-size:11px">${r.name}</div>
+      <div class="level-tag">Nº ${r.num}</div>
+    </div>`).join('');
+
+  // Gráfico por tipo
+  const typeMap = {};
+  rooms.forEach(r => {
+    const n = r.name.toUpperCase();
+    let tipo = 'Outros';
+    if (n.includes('GARAGEM')) tipo = 'Garagem';
+    else if (n.includes('QUARTO') || n.includes('DORM') || n.includes('SUITE')) tipo = 'Quartos';
+    else if (n.includes('BANHEIRO') || n.includes('LAVABO')) tipo = 'Banheiros';
+    else if (n.includes('SALA')) tipo = 'Salas';
+    else if (n.includes('HALL') || n.includes('CIRCULAÇÃO') || n.includes('CORREDOR')) tipo = 'Circulação';
+    else if (n.includes('VARANDA') || n.includes('GOURMET') || n.includes('EXTERNO')) tipo = 'Áreas Ext.';
+    else if (n.includes('LAJE') || n.includes('COBERTURA')) tipo = 'Cobertura';
+    else if (n.includes('COZINHA')) tipo = 'Cozinha';
+    typeMap[tipo] = (typeMap[tipo] || 0) + 1;
+  });
+  const typeData = Object.entries(typeMap).sort((a,b) => b[1]-a[1]).map(([cat,n]) => ({cat,n}));
+  buildBars('room-type-bars', typeData);
+
+  // Gráfico por nível
+  const levelMap = {};
+  rooms.forEach(r => { levelMap[r.level] = (levelMap[r.level]||0)+1; });
+  const levelData = Object.entries(levelMap).map(([cat,n]) => ({cat,n}));
+  buildBars('room-level-bars', levelData);
+
+  // Tabela
+  allRoomsRows = rooms.map(r => ({
+    num: r.num,
+    name: r.name,
+    level: r.level,
+    area: r.area,
+    placed: r.placed
+  }));
+  renderRoomsTable(allRoomsRows);
+}
+
+function renderRoomsTable(data) {
+  const tbody = document.getElementById('rooms-table');
+  tbody.innerHTML = data.map(r => `<tr>
+    <td><strong>${r.num}</strong></td>
+    <td>${roomIcon(r.name)} ${r.name}</td>
+    <td>${r.level}</td>
+    <td>${r.area ? r.area.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) : '—'}</td>
+    <td><span class="pill ${r.placed ? 'pill-ok' : 'pill-warn'}">${r.placed ? '✓ Posicionado' : '⚠ Não posicionado'}</span></td>
+  </tr>`).join('');
+}
+
+function filterRooms(q) {
+  const filtered = allRoomsRows.filter(r =>
+    r.name.toLowerCase().includes(q.toLowerCase()) ||
+    r.level.toLowerCase().includes(q.toLowerCase()) ||
+    r.num.includes(q)
+  );
+  renderRoomsTable(filtered);
+}
+
+// ── ELEM TABLE ────────────────────────────────────────────────────
+function buildElemTable() {
+  const total = elementos.reduce((a,e) => a+e.n, 0);
+  const tbody = document.getElementById('elem-table-body');
+  tbody.innerHTML = elementos.map((e, i) => `<tr>
+    <td>${i+1}</td>
+    <td>${e.cat}</td>
+    <td><strong>${e.n}</strong></td>
+    <td>${(e.n/total*100).toFixed(1)}%</td>
+    <td><span class="pill pill-ok">OK</span></td>
+  </tr>`).join('');
+}
+
+// ── FAMILIAS TABLE ────────────────────────────────────────────────
+let allFamilias = [];
+function buildFamiliasTable() {
+  allFamilias = [...familias].sort((a,b) => b.n - a.n);
+  renderFamiliasTable(allFamilias);
+}
+
+function renderFamiliasTable(data) {
+  const tbody = document.getElementById('familias-tbody');
+  const maxN = Math.max(...data.map(d => d.n));
+  tbody.innerHTML = data.map((f, i) => {
+    const rel = f.n >= 100 ? 'Alta' : f.n >= 20 ? 'Média' : 'Baixa';
+    const cls = f.n >= 100 ? 'pill-ok' : f.n >= 20 ? 'pill-warn' : 'pill-muted';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${f.cat}</td>
+      <td><strong>${f.n}</strong></td>
+      <td><span class="pill ${cls}">${rel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterFamilias(q) {
+  const filtered = allFamilias.filter(f => f.cat.toLowerCase().includes(q.toLowerCase()));
+  renderFamiliasTable(filtered);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+buildBars('elem-bars', elementos);
+buildBars('elem-bars-2', elementos);
+buildDonut();
+buildLevels();
+buildRooms();
+buildElemTable();
+buildFamiliasTable();
+</script>
+</body>
+</html>
